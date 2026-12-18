@@ -90,5 +90,38 @@ def main():
     print(f"Checked {len(sampling)} sampling summaries.")
 
 
+
+def check_additions():
+    band = read("band", ("rule",))
+    full = read("full")
+    require(set(band) == {k + (b,) for k in full for b in ("mean", "window", "minimax")},
+            "band comparison grid")
+    for key, base in full.items():
+        for metric in ("G", "C", "L", "D"):
+            require(float(base["win_" + metric]) == float(band[key + ("window",)][metric]),
+                    (key, metric))
+    for rule in ("window", "mean"):
+        better = adverse = 0
+        for key in full:
+            a, b = band[key + ("minimax",)], band[key + (rule,)]
+            require((a["scores"], a["k"], a["n"]) == (b["scores"], b["k"], b["n"]), key)
+            require(float(a["R"]) <= float(b["R"]) + 1e-9, (key, "regret"))
+            if float(a["R"]) < float(b["R"]) - 1e-9:
+                better += 1
+                adverse += int(float(a["L"]) > float(b["L"]) + 1e-9)
+        print(f"Versus {rule}: lower score deficit in {better}/18, higher loss in {adverse}/{better} of these.")
+    with (RESULTS / "screen.csv").open(encoding="utf-8", newline="") as f:
+        counts = {r["comparison"]: (int(r["pass"]), int(r["flag"])) for r in csv.DictReader(f)}
+    a, b = counts["initial_same"]
+    c, d = counts["initial_uncertain"]
+    total = a + b + c + d
+    require(total == 536 and counts["constructed_mismatch"] == (0, 16), "screen counts")
+    observed = (a + d) / total
+    expected = ((a + b) * (a + c) + (c + d) * (b + d)) / total ** 2
+    require(expected < 1 and observed == expected, "model agreement")
+    print(f"Observed agreement {observed:.2%}, expected {expected:.2%}, kappa {(observed-expected)/(1-expected):.3f}")
+
+
 if __name__ == "__main__":
     main()
+    check_additions()

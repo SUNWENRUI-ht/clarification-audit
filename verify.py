@@ -122,6 +122,64 @@ def check_additions():
     print(f"Observed agreement {observed:.2%}, expected {expected:.2%}, kappa {(observed-expected)/(1-expected):.3f}")
 
 
+def check_matched_edits():
+    base = read("band", ("rule",))
+    paired = read("ablation", ("rule",))
+    table = read("table5")
+    require(set(base) == set(paired), "matched grid")
+    require(set(table) == set(read("full")), "Table 5 keys")
+    lower = adverse = 0
+    for key, r in table.items():
+        a = base[key + ("minimax",)]
+        b = base[key + ("window",)]
+        dr, dl = [float(a[v]) - float(b[v]) for v in ("R", "L")]
+        for k, x in (("delta_R", dr), ("delta_L", dl)):
+            require(abs(float(r[k]) - x) < 2e-9, (key, k))
+        improved = dr < -1e-9
+        increased = improved and dl > 1e-9
+        require((int(r["lower_R"]), int(r["lower_R_higher_L"])) ==
+                (improved, increased), (key, "joint flag"))
+        lower += improved
+        adverse += increased
+    require((lower, adverse) == (17, 10), "Table 5 cross-count")
+    print(f"Table 5 checked row by row: {adverse}/{lower} joint outcomes.")
+
+    higher = equal = 0
+    for key, r in paired.items():
+        b = base[key]
+        for metric in ("n", "k", "scores", "G"):
+            require(abs(float(r[metric]) - float(b[metric])) < 2e-9, (key, metric))
+        for metric in "CHLD":
+            f, d, change = (float(r[arm + "_" + metric]) for arm in ("fixed", "dynamic", "net"))
+            require(abs(d - f - change) < 2e-9, (key, metric))
+            if metric != "H":
+                require(abs(float(b[metric]) - d) < 2e-9, (key, metric))
+            if key[2] != "minimax":
+                require(f == 0, (key, "static pool"))
+        for arm in ("fixed", "dynamic"):
+            h = int(r[arm + "_H"])
+            require(h == int(r["both_H"]) + int(r["only_" + arm + "_H"]), key)
+            require(0 <= h <= int(r[arm + "_C"]) <= 2 * int(r["n"]), key)
+        require(0 <= int(r["allocation_diff"]) <= int(r["membership_edits"]) <= 2*int(r["n"]), key)
+        change = float(r["net_L"])
+        require(abs(change - float(r["worse_L"]) + float(r["better_L"])) < 2e-9, key)
+        if key[2] == "minimax":
+            higher += change > 1e-9
+            equal += abs(change) <= 1e-9
+    require((higher, equal) == (16, 2), "Table 6 counts")
+    print(f"Table 6: rebuilding the band raises minimax loss in {higher}/18, ties in {equal}/18.")
+    area = read("area", ("rule",))
+    require(set(area) == {("DSTC2","Cross-encoder",s) for s in ("minimax","mean","window")}, "area grid")
+    r = area["DSTC2","Cross-encoder","minimax"]
+    for arm in ("fixed", "dynamic"):
+        require(r[arm+"_H_lost55"] == r[arm+"_H"], "displaced rank")
+    require([int(r[k]) for k in ("only_fixed_H", "both_H", "only_dynamic_H")] == [0, 25, 91], "area overlap")
+    require(int(r["roster_dynamic_H"]) - int(r["roster_fixed_H"]) == 91, "area difference")
+    require(round(float(r["dynamic_L"])-float(r["fixed_L"]), 3) == 59.445, "area loss")
+    print("DSTC2 area: 25 adverse edits in both arms, 91 only with rebuilding.")
+
+
 if __name__ == "__main__":
     main()
     check_additions()
+    check_matched_edits()

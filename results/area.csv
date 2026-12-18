@@ -1,0 +1,4 @@
+dataset,model,rule,n,k,scores,G,fixed_C,fixed_H,fixed_L,fixed_D,dynamic_C,dynamic_H,dynamic_L,dynamic_D,net_C,net_H,net_L,net_D,membership_edits,allocation_diff,worse_L,better_L,only_dynamic_H,only_fixed_H,both_H,roster_fixed_H,roster_dynamic_H,fixed_H_lost55,dynamic_H_lost55
+DSTC2,Cross-encoder,window,285,57,345,0.033411847,0,0,0.000000000,0.000000000,89,2,0.296081911,11.478077166,89,2,0.296081911,11.478077166,167,89,0.296081911,0.000000000,2,0,0,0,2,0,0
+DSTC2,Cross-encoder,mean,285,57,345,0.034487543,0,0,0.000000000,0.000000000,91,2,0.296081911,11.875421659,91,2,0.296081911,11.875421659,167,91,0.296081911,0.000000000,2,0,0,0,2,0,0
+DSTC2,Cross-encoder,minimax,285,57,345,0.037173019,25,25,18.520868732,-18.520868732,119,116,77.965708072,-77.496429346,94,91,59.444839340,-58.975560614,167,94,59.444839340,0.000000000,91,0,25,16,107,25,116
